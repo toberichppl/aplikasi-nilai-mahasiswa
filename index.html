@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aplikasi Nilai Mahasiswa</title>
+<style>
+:root{--navy:#1B2A49;--kuning:#FFC72C;--teal:#0F9D8A;--bg:#F4F5F8;--kartu:#fff;--teks:#1F2937;--abu:#5B6577;--garis:#DDE1EA;--merah:#B42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--teks);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header{background:var(--navy);color:#fff;padding:22px 20px;border-bottom:5px solid var(--kuning)}
+header h1{margin:0;font-size:24px}header p{margin:4px 0 0;color:#C9D1E3;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--kartu);border:1px solid var(--garis);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:16px}
+label{display:block;font-size:13px;color:var(--abu);margin:8px 0 3px}
+input{width:100%;padding:8px 10px;border:1px solid #C3C9D6;border-radius:6px;font:inherit}
+input:focus,button:focus-visible{outline:3px solid var(--kuning);outline-offset:1px}
+.baris{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{font:inherit;border:0;border-radius:6px;padding:8px 12px;cursor:pointer;background:var(--navy);color:#fff}
+button:hover{background:#26396A}
+button.kuning{background:var(--kuning);color:var(--navy);font-weight:600}
+button.garis{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+button.hapus{background:#fff;color:var(--merah);border:1px solid var(--merah);padding:3px 8px;font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.aksi{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cari{display:flex;gap:8px;margin-bottom:10px}.cari input{flex:1}
+#pesan{min-height:24px;font-size:14px;margin-bottom:12px;font-weight:600}
+#pesan.ok{color:var(--teal)}#pesan.err{color:var(--merah)}
+.catatan{font-size:13px;color:var(--abu);margin:0 0 8px}
+.gulir{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th{background:var(--navy);color:#fff;text-align:left;padding:8px;font-weight:600}
+td{padding:7px 8px;border-bottom:1px solid var(--garis)}
+td.n,th.n{text-align:right}
+.idx{display:inline-block;min-width:24px;text-align:center;border-radius:4px;font-weight:700;background:#FFF1C2;color:var(--navy)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-size:20px;color:var(--navy)}
+.stat span{font-size:12px;color:var(--abu)}
+.kosong{padding:18px;text-align:center;color:var(--abu)}
+footer{max-width:1100px;margin:0 auto;padding:0 20px 24px;color:var(--abu);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>Aplikasi Nilai Mahasiswa</h1>
+<p>Struktur Data dan Algoritma · Putri Levina Amelia (06202540054) · Versi web dari program Python</p>
+</header>
+<main>
+<div>
+<section>
+<h2>Tambah mahasiswa</h2>
+<label for="nim">NIM</label><input id="nim" autocomplete="off">
+<label for="nama">Nama</label><input id="nama" autocomplete="off">
+<div class="baris">
+<div><label for="tugas">Tugas</label><input id="tugas" inputmode="decimal"></div>
+<div><label for="uts">UTS</label><input id="uts" inputmode="decimal"></div>
+<div><label for="uas">UAS</label><input id="uas" inputmode="decimal"></div>
+</div>
+<div class="aksi"><button class="kuning" id="btnTambah">Simpan data</button><button class="garis" id="btnContoh">Muat 5 data contoh</button></div>
+<p class="catatan" style="margin-top:10px">Nilai akhir = 30% tugas + 30% UTS + 40% UAS. Nilai harus 0 sampai 100.</p>
+</section>
+<section>
+<h2>Statistik kelas</h2>
+<div class="stat" id="stat"></div>
+</section>
+</div>
+<div>
+<section>
+<h2>Data mahasiswa</h2>
+<div id="pesan" role="status" aria-live="polite"></div>
+<div class="aksi" style="margin:0 0 12px">
+<button id="btnNim">Urut NIM</button>
+<button id="btnRank">Peringkat</button>
+<button class="garis" id="btnUndo">Urungkan penghapusan</button>
+</div>
+<div class="cari"><input id="qNim" placeholder="Cari NIM (binary search)"><button id="btnCariNim">Cari NIM</button></div>
+<div class="cari"><input id="qNama" placeholder="Cari potongan nama (linear search)"><button id="btnCariNama">Cari nama</button></div>
+<p class="catatan" id="catatan"></p>
+<div class="gulir"><div id="tabel"></div></div>
+</section>
+</div>
+</main>
+<footer>Data tersimpan di browser ini. Struktur: list berisi dictionary (data), set (NIM unik), stack (urungkan). Algoritma: merge sort, binary search, linear search.</footer>
+<script>
+const BOBOT={tugas:0.30,uts:0.30,uas:0.40};
+let daftar=[],nimTerdaftar=new Set(),tumpukanHapus=[],tampilan=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ===== Logika perhitungan (Kode 10) =====
+const hitungNilaiAkhir=(t,u,a)=>Math.round((t*BOBOT.tugas+u*BOBOT.uts+a*BOBOT.uas)*100)/100;
+function tentukanIndeks(n){return n>=85?'A':n>=70?'B':n>=55?'C':n>=40?'D':'E'}
+function nilaiValid(teks){const s=String(teks).trim().replace(',','.');if(s==='')return null;const n=Number(s);return Number.isFinite(n)&&n>=0&&n<=100?n:null}
+
+// ===== Pengelolaan data (Kode 11) =====
+function tambahMahasiswa(nim,nama,t,u,a){
+  if(nimTerdaftar.has(nim))return false; // cek set O(1)
+  const akhir=hitungNilaiAkhir(t,u,a);
+  daftar.push({nim,nama,tugas:t,uts:u,uas:a,akhir,indeks:tentukanIndeks(akhir)});
+  nimTerdaftar.add(nim);return true;
+}
+function hapusMahasiswa(nim){
+  const i=daftar.findIndex(m=>m.nim===nim);if(i<0)return false;
+  tumpukanHapus.push(daftar.splice(i,1)[0]); // push
+  nimTerdaftar.delete(nim);return true;
+}
+function urungkanHapus(){
+  if(!tumpukanHapus.length)return null;
+  const m=tumpukanHapus.pop(); // pop
+  daftar.push(m);nimTerdaftar.add(m.nim);return m;
+}
+
+// ===== Merge sort (Kode 12) =====
+function mergeSort(data,kunci,menurun=false){
+  if(data.length<=1)return data;
+  const t=Math.floor(data.length/2);
+  return gabung(mergeSort(data.slice(0,t),kunci,menurun),mergeSort(data.slice(t),kunci,menurun),kunci,menurun);
+}
+function gabung(kiri,kanan,kunci,menurun){
+  const h=[];let i=0,j=0;
+  while(i<kiri.length&&j<kanan.length){
+    const a=kiri[i][kunci],b=kanan[j][kunci];
+    const ambilKiri=menurun?a>=b:a<=b;
+    h.push(ambilKiri?kiri[i++]:kanan[j++]);
+  }
+  return h.concat(kiri.slice(i),kanan.slice(j));
+}
+
+// ===== Pencarian (Kode 13) =====
+function cariLinearNama(data,kata){kata=kata.toLowerCase();return data.filter(m=>m.nama.toLowerCase().includes(kata))}
+function cariBinerNim(terurut,nim){
+  let kiri=0,kanan=terurut.length-1;
+  while(kiri<=kanan){
+    const t=Math.floor((kiri+kanan)/2),v=terurut[t].nim;
+    if(v===nim)return terurut[t];
+    if(v<nim)kiri=t+1;else kanan=t-1;
+  }
+  return null;
+}
+
+// ===== Statistik (Kode 14) =====
+function hitungStatistik(data){
+  if(!data.length)return null;
+  const n=data.map(m=>m.akhir),sebaran={};
+  data.forEach(m=>sebaran[m.indeks]=(sebaran[m.indeks]||0)+1);
+  return{jumlah:n.length,rata:Math.round(n.reduce((a,b)=>a+b,0)/n.length*100)/100,maks:Math.max(...n),min:Math.min(...n),sebaran};
+}
+
+// ===== Antarmuka =====
+function pesan(t,ok){const p=$('pesan');p.textContent=t;p.className=ok?'ok':'err'}
+function simpan(){try{localStorage.setItem('nilaiMhs',JSON.stringify({daftar,tumpukanHapus}))}catch(e){}}
+function muat(){try{const s=JSON.parse(localStorage.getItem('nilaiMhs')||'null');if(s){daftar=s.daftar||[];tumpukanHapus=s.tumpukanHapus||[];nimTerdaftar=new Set(daftar.map(m=>m.nim))}}catch(e){}}
+function tampil(list,cat){
+  tampilan=list;$('catatan').textContent=cat||'';
+  if(!list.length){$('tabel').innerHTML='<div class="kosong">Belum ada data. Isi form di kiri atau muat data contoh.</div>'}
+  else{
+    $('tabel').innerHTML='<table><thead><tr><th>No</th><th>NIM</th><th>Nama</th><th class="n">Tugas</th><th class="n">UTS</th><th class="n">UAS</th><th class="n">Akhir</th><th>Indeks</th><th></th></tr></thead><tbody>'+
+    list.map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.nim)}</td><td>${esc(m.nama)}</td><td class="n">${m.tugas.toFixed(1)}</td><td class="n">${m.uts.toFixed(1)}</td><td class="n">${m.uas.toFixed(1)}</td><td class="n">${m.akhir.toFixed(2)}</td><td><span class="idx">${m.indeks}</span></td><td><button class="hapus" data-nim="${esc(m.nim)}">Hapus</button></td></tr>`).join('')+'</tbody></table>';
+  }
+  const s=hitungStatistik(daftar);
+  $('stat').innerHTML=s?`<div><b>${s.jumlah}</b><span>Jumlah mahasiswa</span></div><div><b>${s.rata.toFixed(2)}</b><span>Rata-rata kelas</span></div><div><b>${s.maks}</b><span>Nilai tertinggi</span></div><div><b>${s.min}</b><span>Nilai terendah</span></div><div><b>${Object.keys(s.sebaran).sort().map(k=>k+': '+s.sebaran[k]).join(' ')}</b><span>Sebaran indeks</span></div>`:'<div class="kosong" style="grid-column:1/-1">Belum ada data.</div>';
+  $('btnUndo').disabled=!tumpukanHapus.length;
+}
+const urutNim=()=>tampil(mergeSort(daftar,'nim'),'Diurutkan menurut NIM dengan merge sort, O(n log n).');
+$('btnTambah').onclick=()=>{
+  const nim=$('nim').value.trim(),nama=$('nama').value.trim();
+  if(!nim||!nama)return pesan('NIM dan nama wajib diisi.',false);
+  if(nimTerdaftar.has(nim))return pesan('NIM sudah terdaftar. Data ditolak.',false);
+  const t=nilaiValid($('tugas').value),u=nilaiValid($('uts').value),a=nilaiValid($('uas').value);
+  if(t===null||u===null||a===null)return pesan('Nilai tidak valid. Isikan angka antara 0 dan 100.',false);
+  tambahMahasiswa(nim,nama,t,u,a);simpan();
+  ['nim','nama','tugas','uts','uas'].forEach(i=>$(i).value='');
+  pesan('Data berhasil disimpan.',true);urutNim();$('nim').focus();
+};
+$('btnContoh').onclick=()=>{
+  [['2023101001','Andi Pratama',80,75,85],['2023101003','Citra Lestari',90,88,92],['2023101002','Budi Santoso',70,65,60],['2023101005','Eko Wijaya',50,40,45],['2023101004','Dewi Anggraini',85,80,80]]
+  .forEach(d=>tambahMahasiswa(...d));simpan();pesan('Data contoh dimuat (data yang NIM-nya sudah ada dilewati).',true);urutNim();
+};
+$('btnNim').onclick=urutNim;
+$('btnRank').onclick=()=>tampil(mergeSort(daftar,'akhir',true),'Peringkat nilai akhir tertinggi, merge sort stabil O(n log n).');
+$('btnCariNim').onclick=()=>{
+  const q=$('qNim').value.trim();if(!q)return pesan('Isi NIM yang dicari.',false);
+  const h=cariBinerNim(mergeSort(daftar,'nim'),q);
+  if(h){pesan('Data ditemukan.',true);tampil([h],'Binary search O(log n) pada data yang diurutkan dulu dengan merge sort.')}
+  else{pesan('Data tidak ditemukan.',false);tampil(mergeSort(daftar,'nim'),'')}
+};
+$('btnCariNama').onclick=()=>{
+  const q=$('qNama').value.trim();if(!q)return pesan('Isi kata kunci nama.',false);
+  const h=cariLinearNama(daftar,q);
+  if(h.length){pesan(h.length+' data ditemukan.',true);tampil(h,'Linear search O(n · m), tanpa membedakan huruf besar dan kecil.')}
+  else{pesan('Data tidak ditemukan.',false)}
+};
+$('btnUndo').onclick=()=>{const m=urungkanHapus();if(m){simpan();pesan('Data '+m.nama+' dipulihkan.',true);urutNim()}else pesan('Tidak ada data untuk dipulihkan.',false)};
+$('tabel').onclick=e=>{const b=e.target.closest('.hapus');if(!b)return;
+  if(hapusMahasiswa(b.dataset.nim)){simpan();pesan('Data dihapus. Bisa diurungkan.',true);urutNim()}};
+['qNim','qNama'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$(id==='qNim'?'btnCariNim':'btnCariNama').click()}));
+muat();tampil(mergeSort(daftar,'nim'),daftar.length?'Diurutkan menurut NIM dengan merge sort, O(n log n).':'');
+</script>
+</body>
+</html>
